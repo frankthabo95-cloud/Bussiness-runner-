@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Runner — From Vanguard Coherent Productions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff8f0;color:#222}
+header{background:#1f2937;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header a{color:#fff;text-decoration:none}header .brand{font-size:20px;font-weight:800}
+header .brand small{display:block;font-size:11px;color:#fbbf24;font-weight:600}
+nav button{background:#f59e0b;border:0;color:#111;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-left:6px}
+main{max-width:960px;margin:0 auto;padding:20px}
+.hero{background:#fde68a;border-radius:16px;padding:28px;text-align:center}
+.hero h1{margin:0 0 8px;font-size:34px}.hero p{margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:20px 0}
+.card{border:1px solid #e5e7eb;border-radius:12px;padding:16px;background:#fff}
+.card h3{margin:0 0 4px}.price{font-size:26px;font-weight:800}
+button{cursor:pointer}.btn{background:#111827;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:700}
+.btn2{background:#f59e0b;color:#111;border:0;padding:8px 12px;border-radius:8px;font-weight:700}
+input,select,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;margin:6px 0;font-size:15px}
+label{font-weight:600;font-size:13px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border-bottom:1px solid #eee;padding:8px;text-align:left;font-size:14px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;background:#e0e7ff;font-size:12px;font-weight:700}
+.muted{color:#6b7280;font-size:13px}.ok{color:#047857;font-weight:700}.warn{color:#b45309;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+footer{text-align:center;color:#6b7280;font-size:13px;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Business Runner<small>From Vanguard Coherent Productions</small></a>
+  <nav id="nav"><button onclick="show('landing')">Home</button><button onclick="show('auth')">Log in / Sign up</button></nav>
+</header>
+<main id="app"></main>
+<footer>Business Runner — From Vanguard Coherent Productions · AI is free and built-in · PayPal subscriptions are per-business links you paste in Settings</footer>
+<script>
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(p,o={})=>{const r=await fetch(p,{headers:{'Content-Type':'application/json'},...o});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Request failed '+r.status));return d;};
+let me=null, myBiz=[], cur=null, cart=[];
+const PLANS=[['Starter',10],['Growth',20],['Pro',40],['Enterprise',100]];
+async function refreshMe(){try{me=(await api('/api/auth/me')).user}catch(e){me=null} renderNav();}
+function renderNav(){document.getElementById('nav').innerHTML=me
+ ?`<span>Hi, ${esc(me.name)}</span><button onclick="show('dashboard')">Dashboard</button><button onclick="logout()">Log out</button>`
+ :`<button onclick="show('landing')">Home</button><button onclick="show('auth')">Log in / Sign up</button>`;}
+async function logout(){await api('/api/auth/logout',{method:'POST'});me=null;show('landing');}
+async function show(view,arg){
+  if(view==='landing')return landing();
+  if(view==='auth')return authView();
+  if(view==='dashboard')return dashboard();
+  if(view==='business')return businessView(arg);
+  if(view==='storefront')return storefront(arg);
+}
+async function landing(){
+  const d=await api('/api/public/businesses');
+  app.innerHTML=`<div class="hero"><h1>Business Runner</h1><p>An AI that runs your small business — it builds your storefront, takes orders &amp; bookings, and helps you bring customers back.</p>
+  <p><b>From Vanguard Coherent Productions</b></p><p><button class="btn" onclick="show('auth')">Create your business — free to try</button></p></div>
+  <h2>What it does</h2><div class="cards">
+  <div class="card"><h3>🏪 Storefront</h3><p>Menu, prices, hours and WhatsApp ordering on your own public page — no login needed for customers.</p></div>
+  <div class="card"><h3>🧾 Orders &amp; bookings</h3><p>Orders and table bookings in one place, with status updates and sales totals.</p></div>
+  <div class="card"><h3>💬 WhatsApp</h3><p>Direct WhatsApp confirmations and reminders when you connect WhatsApp Business. First 1,000 service replies a month are free.</p></div>
+  <div class="card"><h3>🤖 Free AI</h3><p>Built-in AI answers customers from your real menu, hours and prices. No paid API, no key.</p></div></div>
+  <h2>Pricing — per business, per month</h2><div class="cards">${PLANS.map(([n,p])=>`<div class="card"><h3>${n}</h3><div class="price">$${p}<span class="muted">/mo</span></div><p class="muted">${n==='Starter'?'1 business, menu & orders':n==='Growth'?'Everything in Starter + bookings & reminders':n==='Pro'?'Everything in Growth + loyalty & reports':'Unlimited locations, central dashboard'}</p></div>`).join('')}</div>
+  <h2>Businesses already on Business Runner</h2><div class="cards">${d.businesses.map(b=>`<div class="card"><h3>${esc(b.name)}</h3><p class="muted">${esc(b.type)} · ${esc(b.location||'')}</p><p>${esc(b.hours||'')}</p><button class="btn2" onclick="show('storefront','${esc(b.slug)}')">View storefront</button></div>`).join('')}</div>
+  <p class="muted">Demo owner login: demo@vanguardcoherent.com / demo1234 — change or delete this demo account before launch.</p>`;
+}
+function authView(){
+  app.innerHTML=`<div class="grid2"><div class="card"><h2>Create account</h2>
+  <label>Your name</label><input id="su-name"><label>Email</label><input id="su-email" type="email"><label>Password (6+ characters)</label><input id="su-pass" type="password">
+  <button class="btn" onclick="signup()">Create account</button><p id="su-err" class="warn"></p></div>
+  <div class="card"><h2>Log in</h2><label>Email</label><input id="li-email" type="email"><label>Password</label><input id="li-pass" type="password">
+  <button class="btn" onclick="login()">Log in</button><p id="li-err" class="warn"></p><p class="muted">Google sign-in is not in v1 — it is a follow-up. Use email + password.</p></div></div>`;
+}
+async function signup(){try{const d=await api('/api/auth/signup',{method:'POST',body:JSON.stringify({name:val('su-name'),email:val('su-email'),password:val('su-pass')})});me=d.user;renderNav();show('dashboard');}catch(e){document.getElementById('su-err').textContent=e.message;}}
+async function login(){try{const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:val('li-email'),password:val('li-pass')})});me=d.user;renderNav();show('dashboard');}catch(e){document.getElementById('li-err').textContent=e.message;}}
+const val=id=>document.getElementById(id).value.trim();
+async function dashboard(){
+  if(!me)return authView();
+  myBiz=(await api('/api/businesses')).businesses;
+  app.innerHTML=`<h1>Your dashboard</h1><p class="muted">Only you can see your businesses, orders, bookings and customers.</p>
+  <div class="card"><h3>Add a business</h3><div class="grid2"><div>
+  <label>Business name</label><input id="nb-name" placeholder="e.g. The Daily Grind Cafe + Kitchen">
+  <label>Type</label><select id="nb-type"><option>cafe</option><option>salon</option><option>guesthouse</option><option>shop</option><option>other</option></select>
+  <label>WhatsApp number</label><input id="nb-wa" placeholder="2677..."></div><div>
+  <label>Hours</label><input id="nb-hours" placeholder="Mon-Fri 7am-4pm, Sat 8:30am-1pm">
+  <label>Location</label><input id="nb-loc" placeholder="Plot 133 Independence Ave, Gaborone">
+  <label>Short description</label><input id="nb-desc"></div></div>
+  <button class="btn" onclick="createBiz()">Create business</button><p id="nb-err" class="warn"></p></div>
+  <h2>Your businesses</h2>${myBiz.length?myBiz.map(b=>`<div class="card"><h3>${esc(b.name)}</h3><p class="muted">${esc(b.type)} · ${esc(b.location||'')} · ${esc(b.hours||'')}</p>
+  <p>Public page: <a href="/b/${esc(b.slug)}" target="_blank">/b/${esc(b.slug)}</a></p>
+  <button class="btn2" onclick="show('business',${b.id})">Manage</button> <button class="btn2" onclick="show('storefront','${esc(b.slug)}')">View as customer</button></div>`).join(''):'<p>No businesses yet — add one above.</p>'}`;
+}
+async function createBiz(){try{const d=await api('/api/businesses',{method:'POST',body:JSON.stringify({name:val('nb-name'),type:val('nb-type'),whatsapp:val('nb-wa'),hours:val('nb-hours'),location:val('nb-loc'),description:val('nb-desc')})});show('business',d.business.id);}catch(e){document.getElementById('nb-err').textContent=e.message;}}
+async function businessView(id){
+  const d=await api('/api/businesses/'+id); cur=d.business;
+  const orders=(await api(`/api/businesses/${id}/orders`));
+  const bookings=(await api(`/api/businesses/${id}/bookings`)).bookings;
+  const settings=(await api(`/api/businesses/${id}/settings`)).settings;
+  const payments=(await api(`/api/businesses/${id}/payments`)).payments;
+  const walog=(await api(`/api/businesses/${id}/whatsapp/log`)).log;
+  app.innerHTML=`<h1>${esc(cur.name)}</h1><p>Public page: <a href="/b/${esc(cur.slug)}" target="_blank">/b/${esc(cur.slug)}</a> · Sales total: <b>${esc(cur.currency)}${orders.sales_total}</b></p>
+  <div class="grid2"><div class="card"><h3>Menu</h3><table>${d.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(cur.currency)}${i.price}</td><td><button onclick="delItem(${id},${i.id})">Remove</button></td></tr>`).join('')||'<tr><td>No items yet</td></tr>'}</table>
+  <label>Item name</label><input id="it-name"><label>Price</label><input id="it-price" type="number" step="0.01"><label>Category</label><input id="it-cat" placeholder="Coffee / Hair / Lunch">
+  <button class="btn2" onclick="addItem(${id})">Add item</button><p id="it-err" class="warn"></p></div>
+  <div class="card"><h3>Orders</h3>${orders.orders.map(o=>{const items=JSON.parse(o.items_json);return `<p><b>#${o.id}</b> ${esc(o.customer_name)} (${esc(o.customer_phone)}) — ${items.map(x=>x.qty+'x '+esc(x.name)).join(', ')} — <b>${esc(cur.currency)}${o.total}</b> <span class="badge">${esc(o.status)}</span><br><select id="os-${o.id}">${['new','preparing','ready','delivered','cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select> <button onclick="setOrder(${id},${o.id})">Update</button></p>`}).join('')||'<p>No orders yet.</p>'}
+  <h3>Bookings</h3>${bookings.map(bk=>`<p><b>${esc(bk.date)} ${esc(bk.time)}</b> — ${esc(bk.customer_name)} (${bk.party_size} people) <span class="badge">${esc(bk.status)}</span><br><select id="bs-${bk.id}">${['new','confirmed','cancelled','completed'].map(s=>`<option ${s===bk.status?'selected':''}>${s}</option>`).join('')}</select> <button onclick="setBooking(${id},${bk.id})">Update</button></p>`).join('')||'<p>No bookings yet.</p>'}</div></div>
+  <div class="card"><h3>Payments — PayPal subscription links</h3>
+  <p class="muted">Create one PayPal subscription plan per tier in PayPal Business (Sales → Subscriptions → Create Plan, USD, monthly), then paste each plan's subscribe link here. Customers subscribe through PayPal; this app does not take card details.</p>
+  <label><input type="checkbox" id="pp-on" ${settings.paypal_enabled?'checked':''} style="width:auto"> Enable PayPal</label>
+  ${PLANS.map(([n,p])=>`<label>${n} — $${p}/month subscribe link</label><input id="pp-${n}" value="${esc((settings.paypal_links||{})[n]||'')}" placeholder="https://www.paypal.com/webapps/billing/plans/subscribe?...">`).join('')}
+  <button class="btn2" onclick="saveSettings(${id})">Save payment settings</button>
+  <h3>Record a manual payment (cash / mobile money)</h3>
+  <label>Tier</label><select id="pay-tier">${PLANS.map(([n])=>`<option>${n}</option>`).join('')}</select>
+  <label>Method</label><select id="pay-method"><option>cash</option><option>mobile money</option><option>bank transfer</option></select>
+  <label>Amount</label><input id="pay-amount" type="number" step="0.01"><label>Paid until</label><input id="pay-until" type="date">
+  <button class="btn2" onclick="recordPay(${id})">Record payment</button>
+  ${payments.map(p=>`<p>${esc(p.tier)} — ${esc(p.method)} $${p.amount} — paid until ${esc(p.paid_until||'—')} (${esc(p.recorded_at.slice(0,10))})</p>`).join('')||'<p class="muted">No payments recorded yet.</p>'}</div>
+  <div class="card"><h3>WhatsApp — direct sending</h3>
+  <p class="${settings.whatsapp_connected?'ok':'warn'}">${settings.whatsapp_connected?'Connected — messages send directly via WhatsApp Business Cloud API.':'WhatsApp not connected — messages fall back to opening WhatsApp with a prefilled message.'}</p>
+  <p class="muted">Get these from Meta Business → WhatsApp Manager → API Setup. Paste them here; the token is stored on the server only and is never shown in the browser again. Cost: no Meta platform fee; first 1,000 service replies per number/month free, then per delivered message.</p>
+  <label>Display number</label><input id="wa-num" value="${esc(settings.whatsapp_display_number)}">
+  <label>Phone Number ID</label><input id="wa-pnid" value="">
+  <label>Permanent token (leave blank to keep the saved one)</label><input id="wa-tok" type="password" placeholder="••••••••">
+  <label>Utility template name</label><input id="wa-util" value="${esc(settings.whatsapp_utility_template)}">
+  <label>Marketing template name</label><input id="wa-mkt" value="${esc(settings.whatsapp_marketing_template)}">
+  <button class="btn2" onclick="saveSettings(${id})">Save WhatsApp settings</button>
+  <label>Test number (your own WhatsApp)</label><input id="wa-test-to" placeholder="2677...">
+  <button class="btn2" onclick="testWA(${id})">Test WhatsApp</button><p id="wa-result"></p>
+  <h3>WhatsApp send log</h3>${walog.map(w=>`<p>${esc(w.created_at.slice(0,19).replace('T',' '))} → ${esc(w.to_phone)} — ${esc(w.kind)} — <b>${esc(w.status)}</b></p>`).join('')||'<p class="muted">Nothing sent yet.</p>'}</div>
+  <p><button onclick="show('dashboard')">← Back to dashboard</button></p>`;
+}
+async function addItem(id){try{await api(`/api/businesses/${id}/items`,{method:'POST',body:JSON.stringify({name:val('it-name'),price:val('it-price'),category:val('it-cat')})});show('business',id);}catch(e){document.getElementById('it-err').textContent=e.message;}}
+async function delItem(id,itemId){await api(`/api/businesses/${id}/items/${itemId}`,{method:'DELETE'});show('business',id);}
+async function setOrder(id,oid){const s=document.getElementById('os-'+oid).value;const r=await api(`/api/businesses/${id}/orders/${oid}`,{method:'PATCH',body:JSON.stringify({status:s})});alert(r.whatsapp?('WhatsApp: '+r.whatsapp.status):'Status updated.');show('business',id);}
+async function setBooking(id,bid){const s=document.getElementById('bs-'+bid).value;await api(`/api/businesses/${id}/bookings/${bid}`,{method:'PATCH',body:JSON.stringify({status:s})});show('business',id);}
+async function saveSettings(id){
+  const links={};PLANS.forEach(([n])=>{const v=document.getElementById('pp-'+n);if(v)links[n]=v.value.trim();});
+  const pnid=document.getElementById('wa-pnid');
+  await api(`/api/businesses/${id}/settings`,{method:'PUT',body:JSON.stringify({
+    paypal_enabled:document.getElementById('pp-on').checked, paypal_links:links,
+    whatsapp_display_number:val('wa-num'), whatsapp_phone_number_id:pnid?pnid.value.trim():'',
+    whatsapp_token:document.getElementById('wa-tok').value.trim(),
+    whatsapp_utility_template:val('wa-util'), whatsapp_marketing_template:val('wa-mkt')})});
+  alert('Settings saved.');show('business',id);
+}
+async function recordPay(id){await api(`/api/businesses/${id}/payments`,{method:'POST',body:JSON.stringify({tier:val('pay-tier'),method:val('pay-method'),amount:val('pay-amount'),paid_until:val('pay-until')})});show('business',id);}
+async function testWA(id){const el=document.getElementById('wa-result');el.textContent='Sending test…';try{const r=await api(`/api/businesses/${id}/whatsapp/test`,{method:'POST',body:JSON.stringify({to:val('wa-test-to')})});el.textContent=r.ok?('Test sent — '+r.status):('Not sent: '+(r.error||r.status));}catch(e){el.textContent='Error: '+e.message;}}
+async function storefront(slug){
+  cart=[];
+  const d=await api('/api/public/business/'+slug); const b=d.business;
+  app.innerHTML=`<div class="hero"><h1>${esc(b.name)}</h1><p>${esc(b.description||'')}</p><p>${esc(b.hours||'')} · ${esc(b.location||'')}</p>
+  <p class="muted">WhatsApp: ${esc(b.whatsapp||'')} · ${d.paypal.whatsapp_connected?'WhatsApp connected':'WhatsApp not connected'}</p></div>
+  <div class="grid2"><div><h2>Menu</h2>${d.items.map(i=>`<div class="card"><b>${esc(i.name)}</b> — ${esc(b.currency)}${i.price} <span class="muted">${esc(i.category||'')}</span><br><button class="btn2" onclick="addToCart(${i.id},'${esc(i.name)}',${i.price})">Add to cart</button></div>`).join('')||'<p>No menu yet.</p>'}
+  <h2>Ask us</h2><input id="q" placeholder="What time do you open? How much is a cappuccino?"><button class="btn2" onclick="ask('${esc(slug)}')">Ask</button><p id="a"></p><p class="muted">Answers come from Business Runner AI — free, built-in (real menu, hours and prices only).</p></div>
+  <div><div class="card"><h2>Your order</h2><div id="cart"></div><label>Your name</label><input id="o-name"><label>Phone (WhatsApp)</label><input id="o-phone" placeholder="2677..."><button class="btn" onclick="placeOrder('${esc(slug)}')">Place order</button><p id="o-msg"></p></div>
+  <div class="card"><h2>Book a table</h2><label>Your name</label><input id="bk-name"><label>Phone</label><input id="bk-phone"><label>Date</label><input id="bk-date" type="date"><label>Time</label><input id="bk-time" type="time"><label>Party size</label><input id="bk-party" type="number" value="2"><label>Notes</label><input id="bk-notes"><button class="btn" onclick="placeBooking('${esc(slug)}')">Request booking</button><p id="bk-msg"></p></div>
+  ${d.paypal.paypal_enabled?`<div class="card"><h2>Subscribe to Business Runner</h2><p class="muted">Business owners: subscribe to a plan for this business via PayPal.</p>${PLANS.map(([n,p])=>{const l=(d.paypal.paypal_links||{})[n];return l?`<p><b>${n} — $${p}/month</b> <a href="${esc(l)}" target="_blank"><button class="btn2">Subscribe with PayPal</button></a></p>`:''}).join('')||'<p class="muted">PayPal is enabled but no subscribe links are set yet.</p>'}</div>`:''}
+  </div></div>`;
+  renderCart(b.currency);
+}
+function addToCart(id,name,price){const f=cart.find(c=>c.id===id);if(f)f.qty++;else cart.push({id,name,price,qty:1});renderCart();}
+function renderCart(cur){const el=document.getElementById('cart');if(!el)return;const t=cart.reduce((s,c)=>s+c.price*c.qty,0);el.innerHTML=cart.length?cart.map(c=>`<p>${c.qty}x ${esc(c.name)} — ${cur}${c.price*c.qty}</p>`).join('')+`<p><b>Total: ${cur}${t}</b></p>`:'<p class="muted">Cart is empty.</p>';}
+async function placeOrder(slug){try{const r=await api(`/api/public/business/${slug}/orders`,{method:'POST',body:JSON.stringify({customer_name:val('o-name'),customer_phone:val('o-phone'),items:cart})});
+  document.getElementById('o-msg').innerHTML=`<span class="ok">Order placed! #${r.order.id} — total ${r.order.total}.</span> WhatsApp: ${esc(r.whatsapp.status)}${r.wa_fallback_url?` <a href="${r.wa_fallback_url}" target="_blank">Confirm on WhatsApp</a>`:''}`;
+  cart=[];renderCart();}catch(e){document.getElementById('o-msg').textContent=e.message;}}
+async function placeBooking(slug){try{const r=await api(`/api/public/business/${slug}/bookings`,{method:'POST',body:JSON.stringify({customer_name:val('bk-name'),customer_phone:val('bk-phone'),date:val('bk-date'),time:val('bk-time'),party_size:val('bk-party'),notes:val('bk-notes')})});
+  document.getElementById('bk-msg').innerHTML=`<span class="ok">Booking requested for ${esc(r.booking.date)} at ${esc(r.booking.time)}.</span> WhatsApp: ${esc(r.whatsapp.status)}`;}catch(e){document.getElementById('bk-msg').textContent=e.message;}}
+async function ask(slug){const r=await api(`/api/public/business/${slug}/ask`,{method:'POST',body:JSON.stringify({question:val('q')})});document.getElementById('a').innerHTML=esc(r.answer)+`<br><span class="muted">${esc(r.source)}</span>`;}
+// Router
+(async()=>{await refreshMe();const m=location.pathname.match(/^\/b\/([\w-]+)/);if(m)show('storefront',m[1]);else show('landing');})();
+</script>
+</body>
+</html>
